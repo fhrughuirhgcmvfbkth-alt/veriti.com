@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERITY™ — База данных, Плеер и Галерея</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --bg-grad: radial-gradient(circle at 50% 0%, rgba(244, 208, 63, 0.12), transparent 60%);
+      --card: rgba(24, 25, 31, 0.85);
+      --card-hover: rgba(34, 36, 44, 0.95);
+      --accent: #f4d03f;
+      --accent-glow: rgba(244, 208, 63, 0.35);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.09);
+      --tag-bg: rgba(244, 208, 63, 0.15);
+    }
+
+    body.evil {
+      --bg: #070202;
+      --bg-grad: radial-gradient(circle at 50% 0%, rgba(192, 57, 43, 0.18), transparent 65%);
+      --card: rgba(22, 8, 8, 0.88);
+      --card-hover: rgba(36, 11, 11, 0.95);
+      --accent: #e74c3c;
+      --accent-glow: rgba(231, 76, 60, 0.45);
+      --text: #f5e6e6;
+      --muted: #a87b7b;
+      --border: rgba(231, 76, 60, 0.22);
+      --tag-bg: rgba(231, 76, 60, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      transition: background-color 0.4s, color 0.4s;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    body.evil::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.18),
+        rgba(0, 0, 0, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(12, 13, 16, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    body.evil header {
+      background: rgba(10, 3, 3, 0.88);
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+
+    .logo {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button, .upload-btn, .ext-red-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+
+    button:hover, .upload-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .mode-btn {
+      background: var(--accent);
+      color: #09090b;
+      border: none;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .mode-btn:hover {
+      color: #09090b;
+      filter: brightness(1.08);
+    }
+
+    body.evil .mode-btn, body.evil .mode-btn:hover {
+      color: #fff;
+    }
+
+    .ext-red-btn {
+      background: linear-gradient(135deg, #ff2a2a 0%, #b91c1c 100%);
+      color: #ffffff;
+      border: 1px solid #ff7b7b;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
+      animation: redGlow 2.2s infinite ease-in-out;
+    }
+
+    .ext-red-btn:hover {
+      background: linear-gradient(135deg, #ff4242 0%, #dc2626 100%);
+      color: #ffffff;
+      border-color: #ffffff;
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
+    }
+
+    @keyframes redGlow {
+      0%, 100% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 26px rgba(239, 68, 68, 0.85); }
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 30px 20px 60px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      margin-bottom: 32px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--tag-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.98rem;
+      margin-bottom: 18px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title span {
+      color: var(--accent);
+    }
+
+    /* YouTube Плеер */
+    .player-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 38px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .player-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .player-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background: #050507;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .video-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .now-playing-bar {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .now-playing-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .yt-direct-link {
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .yt-direct-link:hover {
+      text-decoration: underline;
+    }
+
+    .playlist-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .custom-url-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .custom-url-input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .custom-url-input:focus {
+      border-color: var(--accent);
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .track-item {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .track-item:hover {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .track-item.active {
+      border-color: var(--accent);
+      background: var(--tag-bg);
+    }
+
+    .track-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .track-author {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .track-play-icon {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--tag-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 22px;
+      margin-bottom: 48px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+      background: var(--card-hover);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      background: #070709;
+      overflow: hidden;
+    }
+
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .card:hover .card-img {
+      transform: scale(1.04);
+    }
+
+    .card-tag {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #ff6b6b;
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      z-index: 5;
+    }
+
+    .delete-btn:hover {
+      background: #c0392b;
+      color: #fff;
+      border-color: #c0392b;
+    }
+
+    .card-body {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .info-card h3 {
+      color: var(--accent);
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .info-card p, .info-card li {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+    }
+
+    .info-card ul {
+      padding-left: 18px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(6px);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #14151a;
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+
+    body.evil .modal-content {
+      background: #140707;
+    }
+
+    .modal-content img {
+      width: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      background: #050507;
+      display: block;
+    }
+
+    .modal-info {
+      padding: 22px;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 1.4rem;
+      justify-content: center;
+      padding: 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-dot"></div>
+      <div class="logo">VERITY™ DATABASE</div>
+    </div>
+    <div class="controls">
+      <a class="ext-red-btn" href="https://sentoroky.github.io/verity/" target="_blank" rel="noopener noreferrer">
+        🔥 Портал VERITY: Эпизоды и Лор ↗
+      </a>
+      <button class="mode-btn" id="toggleForm">Режим: Обычный</button>
+      <label class="upload-btn">
+        + Добавить свои фото
+        <input type="file" id="fileInput" accept="image/*" multiple />
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="badge" id="statusBadge">Статус: Наблюдение • Уровень угрозы: Низкий</div>
+        <h1 id="heroTitle">Объект: Верити (Verity™)</h1>
+        <p id="heroDesc">
+          Загадочная сущность из вселенной хоррор-модов и ARG-сериалов Minecraft (автор идеи — ThatMob).
+          В спокойном состоянии выглядит как парящая лимонно-жёлтая сфера с безобидным чёрным смайликом,
+          но за дружелюбной оболочкой скрывается искажённая сущность.
+        </p>
+        <div class="hero-actions">
+          <a class="ext-red-btn" href="https://sentoroky.github.io/verity/" target="_blank" rel="noopener noreferrer">
+            Открыть полную хронологию и формы VERITY ↗
+          </a>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Вселенная</div>
+          <div class="stat-val">Minecraft Horror / ARG</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Размер (Сфера)</div>
+          <div class="stat-val">~50 см в диаметре</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Истинная форма</div>
+          <div class="stat-val" id="statForm">Скрыта под оболочкой</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Среда обитания</div>
+          <div class="stat-val">Пещеры, шахты, туман</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- YouTube Плеер с песнями Верити -->
+    <h2 class="section-title"><span>▶</span> Аудиоархив: Песни и Клипы VERITY (YouTube)</h2>
+    <section class="player-section">
+      <div class="player-layout">
+        <div>
+          <div class="video-frame-wrap">
+            <iframe
+              id="ytPlayer"
+              src="https://www.youtube.com/embed/tVlKLpxyCBY?rel=0"
+              title="VERITY YouTube Player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="now-playing-bar">
+            <div class="now-playing-title" id="nowPlayingTitle">It's me, It's Verity — Horror Skunx</div>
+            <a class="yt-direct-link" id="ytDirectLink" href="https://www.youtube.com/watch?v=tVlKLpxyCBY" target="_blank" rel="noopener noreferrer">
+              Открыть на YouTube ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="playlist-box">
+          <div class="custom-url-form">
+            <input
+              type="text"
+              class="custom-url-input"
+              id="customYtInput"
+              placeholder="Вставь ссылку на YouTube видео или ID..."
+            />
+            <button type="button" id="playCustomYtBtn">Включить</button>
+          </div>
+          <div class="track-list" id="trackList"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" id="filterTabs">
+      <button class="tab-btn active" data-filter="all">Все кадры (10)</button>
+      <button class="tab-btn" data-filter="normal">Обычная форма</button>
+      <button class="tab-btn" data-filter="evil">Истинный облик</button>
+      <button class="tab-btn" data-filter="scene">Сцены и Арты</button>
+      <button class="tab-btn" data-filter="custom">Мои загрузки</button>
+    </div>
+
+    <div class="gallery" id="gallery"></div>
+
+    <h2 class="section-title"><span>//</span> Архивные записи и Лор</h2>
+    <div class="info-grid">
+      <div class="info-card">
+        <h3>01. Обычная оболочка</h3>
+        <p>
+          Изначально Верити представляется игроку как полезный спутник или странный артефакт.
+          Он парит над землёй, издаёт мягкое жёлтое свечение и всегда сохраняет на лице статичную улыбку.
+        </p>
+        <ul>
+          <li>Не имеет видимых конечностей</li>
+          <li>Способен проходить сквозь узкие проёмы</li>
+          <li>Реагирует на присутствие игрока</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3>02. Фаза искажения</h3>
+        <p>
+          При приближении к глубоким уровням пещер или при попытке игрока раскрыть его природу,
+          сигнал вокруг Верити начинает сбоить: появляются помехи, а привычный смайлик вытягивается.
+        </p>
+        <ul>
+          <li>Искажение звука и освещения</li>
+          <li>Резкая смена поведения с пассивного на преследование</li>
+          <li>Появление красных и чёрных глитчей</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3>03. Истинная форма</h3>
+        <p>
+          Лишившись сферической маскировки, существо принимает облик высокого худощавого гуманоида
+          с тусклой грязно-жёлтой кожей, непропорционально длинными руками и пустыми чёрными провалами вместо глаз.
+        </p>
+        <ul>
+          <li>Огромный раскрытый рот без зубов</li>
+          <li>Бесшумное перемещение в темноте</li>
+          <li>Крайне высокий уровень опасности</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    VERITY™ ARCHIVE • Фан-база, плеер и галерея материалов по вселенной Minecraft Horror
+  </footer>
+
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <button class="close-btn" id="closeModal" title="Закрыть">×</button>
+      <img id="modalImg" src="" alt="" />
+      <div class="modal-info">
+        <div class="badge" id="modalCat" style="margin-bottom: 8px;"></div>
+        <h2 id="modalTitle" style="margin-bottom: 8px;"></h2>
+        <p id="modalDesc" style="color: var(--muted);"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Плейлист песен Verity на YouTube */
+    const verityTracks = [
+      {
+        id: 'tVlKLpxyCBY',
+        title: "It's me, It's Verity",
+        author: 'Horror Skunx • Главный хит по Верити'
+      },
+      {
+        id: 'kErWhzq5gTc',
+        title: 'your verity (Original Song)',
+        author: 'CG5 × Horror Skunx • Анимация CodaAnim'
+      },
+      {
+        id: 'E4KmMxKrHi8',
+        title: 'Intelligent Insanity (It's Verity)',
+        author: 'TryHardNinja • Анимированный клип'
+      },
+      {
+        id: 'lhCPiauHI-g',
+        title: 'Master of Humanity',
+        author: 'Lord Verity • Официальный трек'
+      },
+      {
+        id: 'GSSHFVK7Fvk',
+        title: 'VERITY — A ThatMob Inspired Song',
+        author: 'ChewieCatt • Песня по сериалу ThatMob'
+      },
+      {
+        id: 'AbAXB9MipUE',
+        title: 'Verity Mod Song (Music Video)',
+        author: 'BENJIxScarlett • Клип по моду Verity'
+      },
+      {
+        id: 'bmAlQnkodtw',
+        title: "Verity's Theme",
+        author: 'Официальная тема из серии ThatMob'
+      }
+    ];
+
+    const ytPlayer = document.getElementById('ytPlayer');
+    const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+    const ytDirectLink = document.getElementById('ytDirectLink');
+    const trackList = document.getElementById('trackList');
+    const customYtInput = document.getElementById('customYtInput');
+    const playCustomYtBtn = document.getElementById('playCustomYtBtn');
+
+    let activeVideoId = verityTracks[0].id;
+
+    function loadVideo(videoId, title, autoPlay = true) {
+      activeVideoId = videoId;
+      const autoParam = autoPlay ? '&autoplay=1' : '';
+      ytPlayer.src = `https://www.youtube.com/embed/${videoId}?rel=0${autoParam}`;
+      nowPlayingTitle.textContent = title;
+      ytDirectLink.href = `https://www.youtube.com/watch?v=${videoId}`;
+      renderTracks();
+    }
+
+    function extractYoutubeId(input) {
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      return match ? match[1] : null;
+    }
+
+    function renderTracks() {
+      trackList.innerHTML = '';
+      verityTracks.forEach((track) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'track-item' + (track.id === activeVideoId ? ' active' : '');
+        btn.innerHTML = `
+          <div class="track-info">
+            <span class="track-name">${track.title}</span>
+            <span class="track-author">${track.author}</span>
+          </div>
+          <span class="track-play-icon">${track.id === activeVideoId ? '▶ Играет' : '▶'}</span>
+        `;
+        btn.onclick = () => loadVideo(track.id, `${track.title} — ${track.author.split('•')[0].trim()}`, true);
+        trackList.appendChild(btn);
+      });
+    }
+
+    playCustomYtBtn.onclick = () => {
+      const id = extractYoutubeId(customYtInput.value);
+      if (!id) {
+        alert('Не удалось распознать ссылку YouTube. Вставь полную ссылку (например, https://www.youtube.com/watch?v=...) или 11-значный ID видео.');
+        return;
+      }
+      loadVideo(id, `Пользовательское видео (${id})`, true);
+      customYtInput.value = '';
+    };
+
+    customYtInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') playCustomYtBtn.click();
+    });
+
+    /* Галерея изображений */
+    function svgUrl(svg) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+    }
+
+    const defaultItems = [
+      {
+        id: 'def-1',
+        category: 'normal',
+        catLabel: 'Обычная форма',
+        title: 'Верити — Стандартная сфера',
+        desc: 'Классический облик: парящая лимонно-жёлтая сфера диаметром ~50 см с дружелюбным чёрным смайликом.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <defs>
+              <radialGradient id="g1" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#fff59d"/>
+                <stop offset="60%" stop-color="#f4d03f"/>
+                <stop offset="100%" stop-color="#9a7d0a"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="400" fill="#111216"/>
+            <ellipse cx="200" cy="348" rx="80" ry="14" fill="rgba(0,0,0,0.7)"/>
+            <circle cx="200" cy="195" r="112" fill="url(#g1)"/>
+            <circle cx="164" cy="168" r="13" fill="#111"/>
+            <circle cx="236" cy="168" r="13" fill="#111"/>
+            <path d="M 152 222 Q 200 266 248 222" stroke="#111" stroke-width="11" fill="none" stroke-linecap="round"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-2',
+        category: 'scene',
+        catLabel: 'Сцена',
+        title: 'Спуск в заброшенную шахту',
+        desc: 'Верити парит в тёмном каменном коридоре, освещая путь мягким жёлтым светом.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#0b0c10"/>
+            <rect x="0" y="0" width="75" height="400" fill="#181a20"/>
+            <rect x="325" y="0" width="75" height="400" fill="#181a20"/>
+            <rect x="75" y="0" width="250" height="55" fill="#13151a"/>
+            <rect x="75" y="335" width="250" height="65" fill="#1e2028"/>
+            <rect x="95" y="55" width="16" height="280" fill="#3e2723"/>
+            <rect x="289" y="55" width="16" height="280" fill="#3e2723"/>
+            <rect x="75" y="55" width="250" height="18" fill="#4e342e"/>
+            <circle cx="200" cy="195" r="145" fill="rgba(244, 208, 63, 0.14)"/>
+            <circle cx="200" cy="195" r="76" fill="#f4d03f"/>
+            <circle cx="176" cy="178" r="9" fill="#111"/>
+            <circle cx="224" cy="178" r="9" fill="#111"/>
+            <path d="M 170 212 Q 200 240 230 212" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-3',
+        category: 'scene',
+        catLabel: 'Сцена',
+        title: 'Сбой сигнала и помехи',
+        desc: 'Момент начала трансформации: смайлик ломается, а вокруг объекта возникают цифровые искажения.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#0a0708"/>
+            <rect x="20" y="85" width="360" height="10" fill="#e74c3c" opacity="0.45"/>
+            <rect x="40" y="290" width="320" height="7" fill="#f4d03f" opacity="0.5"/>
+            <rect x="10" y="195" width="380" height="5" fill="#fff" opacity="0.15"/>
+            <circle cx="193" cy="200" r="108" fill="#d4ac0d"/>
+            <circle cx="209" cy="200" r="108" fill="#e74c3c" opacity="0.35"/>
+            <ellipse cx="160" cy="170" rx="14" ry="20" fill="#000"/>
+            <ellipse cx="240" cy="176" rx="18" ry="10" fill="#000"/>
+            <path d="M 148 235 L 178 222 L 204 248 L 230 218 L 254 240" stroke="#000" stroke-width="10" fill="none" stroke-linejoin="round"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-4',
+        category: 'evil',
+        catLabel: 'Истинный облик',
+        title: 'Истинная гуманоидная форма',
+        desc: 'Высокий худощавый силуэт с тусклой грязно-жёлтой кожей и пустыми чёрными сферами вместо глаз.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#060202"/>
+            <path d="M 115 400 L 140 300 L 260 300 L 285 400 Z" fill="#4a3f12"/>
+            <rect x="178" y="260" width="44" height="50" fill="#5c4e17"/>
+            <ellipse cx="200" cy="172" rx="76" ry="116" fill="#7d6b1e"/>
+            <circle cx="166" cy="142" r="22" fill="#000"/>
+            <circle cx="234" cy="142" r="22" fill="#000"/>
+            <ellipse cx="200" cy="228" rx="31" ry="48" fill="#000"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-5',
+        category: 'evil',
+        catLabel: 'Истинный облик',
+        title: 'Взгляд из темноты',
+        desc: 'В полной темноте пещеры видны лишь два глубоких чёрных провала и искажённый рот.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#020203"/>
+            <ellipse cx="200" cy="200" rx="96" ry="146" fill="#17140b"/>
+            <circle cx="160" cy="162" r="27" fill="#000" stroke="#3d3515" stroke-width="2"/>
+            <circle cx="240" cy="162" r="27" fill="#000" stroke="#3d3515" stroke-width="2"/>
+            <circle cx="160" cy="162" r="3" fill="#e74c3c"/>
+            <circle cx="240" cy="162" r="3" fill="#e74c3c"/>
+            <ellipse cx="200" cy="255" rx="25" ry="44" fill="#000"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-6',
+        category: 'normal',
+        catLabel: 'Обычная форма',
+        title: 'Текстура 16×16 (Pixel Art)',
+        desc: 'Стилизация Верити под классическую пиксельную графику Minecraft.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect width="16" height="16" fill="#15161c"/>
+            <rect x="5" y="2" width="6" height="12" fill="#f4d03f"/>
+            <rect x="3" y="4" width="10" height="8" fill="#f4d03f"/>
+            <rect x="2" y="5" width="12" height="6" fill="#f4d03f"/>
+            <rect x="5" y="6" width="2" height="2" fill="#111"/>
+            <rect x="9" y="6" width="2" height="2" fill="#111"/>
+            <rect x="5" y="10" width="1" height="1" fill="#111"/>
+            <rect x="10" y="10" width="1" height="1" fill="#111"/>
+            <rect x="6" y="11" width="4" height="1" fill="#111"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-7',
+        category: 'scene',
+        catLabel: 'Сцена',
+        title: 'Ночной лес и туман',
+        desc: 'Сфера зависла среди тёмных елей в густом ночном тумане.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#090c12"/>
+            <polygon points="40,360 85,140 130,360" fill="#0f171e"/>
+            <polygon points="270,360 315,120 360,360" fill="#0f171e"/>
+            <rect x="0" y="340" width="400" height="60" fill="#0b1116"/>
+            <circle cx="200" cy="185" r="95" fill="rgba(244, 208, 63, 0.15)"/>
+            <circle cx="200" cy="185" r="54" fill="#f4d03f"/>
+            <circle cx="183" cy="173" r="6" fill="#111"/>
+            <circle cx="217" cy="173" r="6" fill="#111"/>
+            <path d="M 180 198 Q 200 216 220 198" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <rect x="0" y="250" width="400" height="90" fill="rgba(200, 215, 230, 0.06)"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-8',
+        category: 'evil',
+        catLabel: 'Истинный облик',
+        title: 'Схема анатомии объекта',
+        desc: 'Архивный чертёж: сравнение размеров сферической оболочки и вытянутого истинного тела.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#0b0808"/>
+            <line x1="200" y1="20" x2="200" y2="380" stroke="#3a1c1c" stroke-width="2" stroke-dasharray="6,6"/>
+            <line x1="200" y1="200" x2="380" y2="200" stroke="#3a1c1c" stroke-width="2" stroke-dasharray="6,6"/>
+            <circle cx="115" cy="210" r="55" fill="none" stroke="#f4d03f" stroke-width="3"/>
+            <circle cx="98" cy="198" r="5" fill="#f4d03f"/>
+            <circle cx="132" cy="198" r="5" fill="#f4d03f"/>
+            <path d="M 95 222 Q 115 240 135 222" stroke="#f4d03f" stroke-width="4" fill="none"/>
+            <ellipse cx="285" cy="160" rx="45" ry="72" fill="none" stroke="#e74c3c" stroke-width="3"/>
+            <circle cx="268" cy="142" r="12" fill="#e74c3c"/>
+            <circle cx="302" cy="142" r="12" fill="#e74c3c"/>
+            <ellipse cx="285" cy="195" rx="16" ry="28" fill="#e74c3c"/>
+            <line x1="285" y1="232" x2="285" y2="355" stroke="#e74c3c" stroke-width="3"/>
+            <line x1="235" y1="265" x2="335" y2="265" stroke="#e74c3c" stroke-width="3"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-9',
+        category: 'scene',
+        catLabel: 'Сцена',
+        title: 'Запись с VHS-камеры #04',
+        desc: 'Кадр с камеры наблюдения в подземном бункере: зафиксирована аномальная активность.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#0c100d"/>
+            <rect x="22" y="22" width="356" height="356" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.5"/>
+            <circle cx="46" cy="46" r="7" fill="#ef4444"/>
+            <text x="62" y="51" fill="#4ade80" font-family="monospace" font-size="16" font-weight="bold">REC 03:14:59</text>
+            <text x="38" y="362" fill="#4ade80" font-family="monospace" font-size="14" opacity="0.8">CAM-04 // SECTOR_DEEP</text>
+            <circle cx="200" cy="200" r="85" fill="#d4ac0d" opacity="0.85"/>
+            <circle cx="172" cy="180" r="10" fill="#000"/>
+            <circle cx="228" cy="180" r="10" fill="#000"/>
+            <path d="M 168 224 Q 200 205 232 224" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'def-10',
+        category: 'evil',
+        catLabel: 'Истинный облик',
+        title: 'Кровавое затмение',
+        desc: 'Агрессивная фаза Верити на фоне багрового неба.',
+        img: svgUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#120303"/>
+            <circle cx="200" cy="160" r="135" fill="#5c0a0a"/>
+            <ellipse cx="200" cy="215" rx="74" ry="112" fill="#6e5c16"/>
+            <circle cx="168" cy="185" r="21" fill="#000"/>
+            <circle cx="232" cy="185" r="21" fill="#000"/>
+            <ellipse cx="200" cy="268" rx="28" ry="44" fill="#000"/>
+          </svg>
+        `)
+      }
+    ];
+
+    const STORAGE_KEY = 'verity_custom_images_v2';
+    let customItems = [];
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) customItems = JSON.parse(saved);
+    } catch (e) {
+      customItems = [];
+    }
+
+    const gallery = document.getElementById('gallery');
+    const toggleBtn = document.getElementById('toggleForm');
+    const fileInput = document.getElementById('fileInput');
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modalImg');
+    const modalCat = document.getElementById('modalCat');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const closeModal = document.getElementById('closeModal');
+    const filterTabs = document.getElementById('filterTabs');
+
+    const statusBadge = document.getElementById('statusBadge');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroDesc = document.getElementById('heroDesc');
+    const statForm = document.getElementById('statForm');
+
+    let isEvil = false;
+    let currentFilter = 'all';
+
+    function saveCustomItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+      } catch (e) {
+        alert('Не удалось сохранить в память браузера (файл слишком большой), но фото добавлено в текущую сессию.');
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function updateTabCounts() {
+      const all = [...customItems, ...defaultItems];
+      const counts = {
+        all: all.length,
+        normal: all.filter(i => i.category === 'normal').length,
+        evil: all.filter(i => i.category === 'evil').length,
+        scene: all.filter(i => i.category === 'scene').length,
+        custom: customItems.length
+      };
+      filterTabs.querySelectorAll('.tab-btn').forEach(btn => {
+        const f = btn.dataset.filter;
+        const baseNames = {
+          all: 'Все кадры',
+          normal: 'Обычная форма',
+          evil: 'Истинный облик',
+          scene: 'Сцены и Арты',
+          custom: 'Мои загрузки'
+        };
+        btn.textContent = `${baseNames[f]} (${counts[f]})`;
+      });
+    }
+
+    function renderGallery() {
+      updateTabCounts();
+      gallery.innerHTML = '';
+      const allItems = [...customItems, ...defaultItems];
+      const filtered = currentFilter === 'all'
+        ? allItems
+        : allItems.filter(item => item.category === currentFilter);
+
+      if (filtered.length === 0) {
+        gallery.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted); border: 1px dashed var(--border); border-radius: 14px;">В этой категории пока пусто. Нажми «+ Добавить свои фото», чтобы загрузить картинки!</div>`;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const isCustom = item.category === 'custom';
+
+        card.innerHTML = `
+          <div class="card-img-wrap">
+            ${isCustom ? '<button class="delete-btn" title="Удалить">Удалить</button>' : ''}
+            <img class="card-img" src="${item.img}" alt="${escapeHtml(item.title)}">
+            <span class="card-tag">${escapeHtml(item.catLabel || 'Загрузка')}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <div class="card-desc">${escapeHtml(item.desc)}</div>
+          </div>
+        `;
+
+        if (isCustom) {
+          const delBtn = card.querySelector('.delete-btn');
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            customItems = customItems.filter((c) => c.id !== item.id);
+            saveCustomItems();
+            renderGallery();
+          };
+        }
+
+        card.onclick = () => {
+          modalImg.src = item.img;
+          modalCat.textContent = item.catLabel || 'Изображение';
+          modalTitle.textContent = item.title;
+          modalDesc.textContent = item.desc;
+          modal.classList.add('active');
+        };
+
+        gallery.appendChild(card);
+      });
+    }
+
+    filterTabs.onclick = (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      filterTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderGallery();
+    };
+
+    toggleBtn.onclick = () => {
+      isEvil = !isEvil;
+      document.body.classList.toggle('evil', isEvil);
+
+      if (isEvil) {
+        toggleBtn.textContent = 'Режим: Истинный облик';
+        statusBadge.textContent = 'ВНИМАНИЕ: НАРУШЕНИЕ УСЛОВИЙ • УГРОЗА: КРИТИЧЕСКАЯ';
+        heroTitle.textContent = 'СУЩНОСТЬ: ИСТИННЫЙ ВЕРИТИ';
+        heroDesc.textContent = 'Маскировка сброшена. Сферическая оболочка больше не сдерживает объект. Высокий худощавый гуманоид с пустыми чёрными глазами начинает охоту в темноте.';
+        statForm.textContent = 'АКТИВНА (Опасность)';
+      } else {
+        toggleBtn.textContent = 'Режим: Обычный';
+        statusBadge.textContent = 'Статус: Наблюдение • Уровень угрозы: Низкий';
+        heroTitle.textContent = 'Объект: Верити (Verity™)';
+        heroDesc.textContent = 'Загадочная сущность из вселенной хоррор-модов и ARG-сериалов Minecraft (автор идеи — ThatMob). В спокойном состоянии выглядит как парящая лимонно-жёлтая сфера с безобидным чёрным смайликом, но за дружелюбной оболочкой скрывается искажённая сущность.';
+        statForm.textContent = 'Скрыта под оболочкой';
+      }
+    };
+
+    fileInput.onchange = (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          customItems.unshift({
+            id: 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            category: 'custom',
+            catLabel: 'Моё фото',
+            title: file.name.replace(/\.[^/.]+$/, ''),
+            desc: 'Пользовательское изображение, добавленное в архив.',
+            img: event.target.result
+          });
+          saveCustomItems();
+          renderGallery();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      fileInput.value = '';
+    };
+
+    closeModal.onclick = () => modal.classList.remove('active');
+    modal.onclick = (e) => {
+      if (e.target === modal) modal.classList.remove('active');
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') modal.classList.remove('active');
+    });
+
+    renderTracks();
+    renderGallery();
+  </script>
+</body>
+</html>
