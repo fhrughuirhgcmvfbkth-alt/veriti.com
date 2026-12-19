@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERITY™ — Архив, Галерея и Медиа</title>
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --bg-card: #15151b;
+      --bg-elevated: #1e1e26;
+      --accent: #f4d03f;
+      --accent-glow: rgba(244, 208, 63, 0.25);
+      --danger: #e62e2e;
+      --danger-glow: rgba(230, 46, 46, 0.55);
+      --text: #f2f2f5;
+      --muted: #9898a6;
+      --border: #2a2a35;
+    }
+
+    body.evil {
+      --bg: #070203;
+      --bg-card: #120608;
+      --bg-elevated: #1c0a0d;
+      --accent: #ff2a2a;
+      --accent-glow: rgba(255, 42, 42, 0.35);
+      --text: #f5dede;
+      --muted: #a36b6b;
+      --border: #3b1218;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* CRT эффект в истинном режиме — строго pointer-events: none, чтобы не блокировать клики */
+    .scanlines {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(255, 0, 0, 0.04) 3px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    body.evil .scanlines {
+      display: block;
+    }
+
+    /* Шапка */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(12, 12, 15, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    body.evil header {
+      background: rgba(12, 3, 5, 0.92);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button, .btn, .portal-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      user-select: none;
+    }
+
+    button:hover, .btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button:active, .btn:active {
+      transform: translateY(1px);
+    }
+
+    .mode-btn {
+      background: var(--accent);
+      color: #0b0b0d;
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    body.evil .mode-btn {
+      color: #ffffff;
+    }
+
+    /* Красная выделяющаяся кнопка перехода */
+    .portal-btn {
+      background: linear-gradient(135deg, #ff2a2a, #b80d0d);
+      color: #ffffff !important;
+      border: 1px solid #ff6b6b;
+      box-shadow: 0 0 18px var(--danger-glow);
+      animation: redPulse 2.2s infinite;
+    }
+
+    .portal-btn:hover {
+      background: linear-gradient(135deg, #ff4747, #d41313);
+      box-shadow: 0 0 26px rgba(255, 42, 42, 0.85);
+      transform: translateY(-2px);
+    }
+
+    @keyframes redPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 42, 42, 0.5); }
+      50% { box-shadow: 0 0 26px rgba(255, 42, 42, 0.9); }
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    /* Блок досье */
+    .dossier {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    @media (max-width: 820px) {
+      .dossier {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .dossier h1 {
+      font-size: 1.85rem;
+      margin-bottom: 10px;
+    }
+
+    .dossier p {
+      color: var(--muted);
+      margin-bottom: 18px;
+      font-size: 0.98rem;
+    }
+
+    .dossier-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-content: center;
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    /* YouTube Плеер */
+    .media-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 32px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .player-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .video-wrapper iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .player-footer {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .custom-url-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .custom-url-bar input {
+      flex: 1;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .custom-url-bar input:focus {
+      border-color: var(--accent);
+    }
+
+    .playlist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .track-item:hover {
+      border-color: var(--accent);
+    }
+
+    .track-item.active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .track-info strong {
+      display: block;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    .track-info span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Фильтры галереи */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #0b0b0d;
+      border-color: var(--accent);
+    }
+
+    body.evil .filter-btn.active {
+      color: #ffffff;
+    }
+
+    /* Сетка галереи */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 18px;
+      margin-bottom: 38px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+
+    .card-thumb {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #070709;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .card-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.78);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 15px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .card-actions button {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .delete-btn {
+      border-color: #6e1d1d;
+      color: #ff7b7b;
+    }
+
+    .delete-btn:hover {
+      background: #471111;
+      border-color: #ff4242;
+    }
+
+    /* Архив и лор */
+    .lore-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .lore-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .lore-card h3 {
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+    }
+
+    .lore-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Модальное окно */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      max-width: 680px;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .modal-box img {
+      width: 100%;
+      max-height: 460px;
+      object-fit: contain;
+      background: #050507;
+      display: block;
+    }
+
+    .modal-caption {
+      padding: 18px 20px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      font-size: 1.2rem;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines"></div>
+
+  <header>
+    <div class="brand">
+      <div class="status-dot"></div>
+      <div class="logo">VERITY™ ARCHIVE</div>
+    </div>
+
+    <div class="header-actions">
+      <a class="portal-btn" href="https://sentoroky.github.io/verity/" target="_blank" rel="noopener noreferrer">
+        🔴 ХРОНОЛОГИЯ И ЭПИЗОДЫ ↗
+      </a>
+      <button type="button" class="mode-btn" id="modeToggleBtn">
+        Форма: Обычная
+      </button>
+      <label class="btn" for="uploadInput">
+        + Загрузить картинки
+      </label>
+      <input type="file" id="uploadInput" accept="image/*" multiple />
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Досье -->
+    <section class="dossier">
+      <div>
+        <div class="badge" id="dossierBadge">СТАТУС: НАБЛЮДЕНИЕ • БЕЗОПАСНАЯ ОБОЛОЧКА</div>
+        <h1 id="dossierTitle">Объект: VERITY™ (Стадия I)</h1>
+        <p id="dossierText">
+          Парящая лимонно-жёлтая сфера диаметром около 50 см с простым чёрным смайликом. Появляется в мире Minecraft как «подарочный мод» от неизвестного отправителя и имитирует дружелюбного помощника.
+        </p>
+        <div class="dossier-actions">
+          <a class="portal-btn" href="https://sentoroky.github.io/verity/" target="_blank" rel="noopener noreferrer">
+            ПЕРЕЙТИ НА ПОРТАЛ VERITY (ЭПИЗОДЫ И АВТОРЫ) ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Уровень угрозы</div>
+          <div class="stat-value" id="statThreat">Низкий (Маскировка)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Рост / Размер</div>
+          <div class="stat-value" id="statSize">~0.5 м (Сфера)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Создатель серии</div>
+          <div class="stat-value">ThatMob / JustWhispy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Варианты</div>
+          <div class="stat-value">Verity / Falsity</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- YouTube Плеер -->
+    <section class="media-section">
+      <div class="section-header">
+        <div class="section-title">🎵 Музыкальный плеер и клипы VERITY</div>
+        <a id="ytDirectLink" class="btn" href="https://www.youtube.com/results?search_query=verity+minecraft+song" target="_blank" rel="noopener noreferrer">
+          Открыть в YouTube ↗
+        </a>
+      </div>
+
+      <div class="player-layout">
+        <div>
+          <div class="video-wrapper">
+            <iframe
+              id="ytPlayer"
+              src="https://www.youtube-nocookie.com/embed/videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG"
+              title="Verity Music Player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+
+          <div class="player-footer">
+            <span id="nowPlayingText" style="font-weight: 700; color: var(--accent);">
+              Выберите трек из списка справа или вставьте ссылку на видео
+            </span>
+          </div>
+
+          <div class="custom-url-bar">
+            <input type="text" id="customYtInput" placeholder="Вставь любую ссылку YouTube (например, https://youtu.be/...)" />
+            <button type="button" id="loadCustomYtBtn">Включить</button>
+          </div>
+        </div>
+
+        <div class="playlist" id="playlistContainer"></div>
+      </div>
+    </section>
+
+    <!-- Галерея -->
+    <div class="section-header">
+      <div class="section-title">🖼️ Визуальный архив и кадры</div>
+    </div>
+
+    <div class="filter-bar" id="filterBar">
+      <button type="button" class="filter-btn active" data-filter="all">Все кадры (10)</button>
+      <button type="button" class="filter-btn" data-filter="normal">Обычная форма</button>
+      <button type="button" class="filter-btn" data-filter="evil">Истинный облик</button>
+      <button type="button" class="filter-btn" data-filter="scene">Сцены и Арты</button>
+      <button type="button" class="filter-btn" data-filter="custom">Мои загрузки</button>
+    </div>
+
+    <div class="gallery-grid" id="galleryGrid"></div>
+
+    <!-- Лор -->
+    <div class="section-header">
+      <div class="section-title">📂 Архивные записи и Лор</div>
+    </div>
+
+    <div class="lore-grid">
+      <div class="lore-card">
+        <h3>01. Происхождение «Подарочного мода»</h3>
+        <p>В первом эпизоде «Something is Knocking at Your Door...» Верити появляется как безобидный жёлтый шар-компаньон, который постепенно начинает следить за игроком и нарушать правила игры.</p>
+      </div>
+      <div class="lore-card">
+        <h3>02. Стадия трансмутации</h3>
+        <p>Когда маскировка перестаёт работать, сфера вытягивается в худощавую гуманоидную фигуру с тусклой жёлто-коричневой кожей, огромной пастью и чёрными провалами вместо глаз.</p>
+      </div>
+      <div class="lore-card">
+        <h3>03. Феномен Falsity</h3>
+        <p>После вирусного успеха оригинала ютубер xqree представил синюю версию сущности — Falsity, запустив целую мультивселенную фанатских вариантов и модов для Minecraft Java.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Модальное окно просмотра -->
+  <div class="modal" id="imageModal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="closeModalBtn">×</button>
+      <img id="modalImage" src="" alt="Просмотр" />
+      <div class="modal-caption">
+        <h3 id="modalTitle" style="margin-bottom: 6px;"></h3>
+        <p id="modalDesc" style="color: var(--muted); font-size: 0.92rem;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Генератор SVG через безопасный data URI (работает оффлайн без багов экранирования)
+      function makeSvg(svgContent) {
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">' + svgContent + '</svg>'
+        );
+      }
+
+      const BUILTIN_ITEMS = [
+        {
+          id: "b1",
+          title: "Верити — Базовая сфера",
+          desc: "Классический облик парящей жёлтой сферы с дружелюбным смайликом.",
+          category: "normal",
+          tag: "Обычная форма",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#121218"/>' +
+            '<circle cx="200" cy="160" r="95" fill="#f7dc6f"/>' +
+            '<circle cx="168" cy="140" r="10" fill="#111"/>' +
+            '<circle cx="232" cy="140" r="10" fill="#111"/>' +
+            '<path d="M 160 185 Q 200 220 240 185" stroke="#111" stroke-width="9" fill="none" stroke-linecap="round"/>'
+          )
+        },
+        {
+          id: "b2",
+          title: "Истинный облик (Пробуждение)",
+          desc: "Вытянутая искажённая форма с чёрными пустыми сферами вместо глаз.",
+          category: "evil",
+          tag: "Истинный облик",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#090203"/>' +
+            '<ellipse cx="200" cy="155" rx="74" ry="115" fill="#7d6608"/>' +
+            '<circle cx="170" cy="122" r="20" fill="#000"/>' +
+            '<circle cx="230" cy="122" r="20" fill="#000"/>' +
+            '<ellipse cx="200" cy="205" rx="32" ry="48" fill="#000"/>'
+          )
+        },
+        {
+          id: "b3",
+          title: "Встреча в тёмной шахте",
+          desc: "Свечение сущности в глубине пещеры на уровне глубинного сланца.",
+          category: "scene",
+          tag: "Сцена",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#08080c"/>' +
+            '<rect x="0" y="250" width="400" height="70" fill="#16161d"/>' +
+            '<circle cx="200" cy="150" r="85" fill="#f4d03f" opacity="0.18"/>' +
+            '<circle cx="200" cy="150" r="52" fill="#f4d03f"/>' +
+            '<circle cx="182" cy="138" r="6" fill="#000"/>' +
+            '<circle cx="218" cy="138" r="6" fill="#000"/>' +
+            '<path d="M 178 165 Q 200 182 222 165" stroke="#000" stroke-width="5" fill="none"/>'
+          )
+        },
+        {
+          id: "b4",
+          title: "Сбой сигнала / Глитч",
+          desc: "Искажение видеопотока при попытке игрока выйти из мира.",
+          category: "evil",
+          tag: "Истинный облик",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#0f0406"/>' +
+            '<rect x="30" y="70" width="340" height="18" fill="#ff2a2a" opacity="0.35"/>' +
+            '<rect x="60" y="210" width="280" height="14" fill="#f4d03f" opacity="0.4"/>' +
+            '<circle cx="195" cy="160" r="78" fill="#c0392b"/>' +
+            '<circle cx="206" cy="160" r="78" fill="#f4d03f" opacity="0.65"/>' +
+            '<circle cx="172" cy="142" r="12" fill="#000"/>' +
+            '<circle cx="228" cy="142" r="12" fill="#000"/>' +
+            '<rect x="165" y="185" width="70" height="14" fill="#000"/>'
+          )
+        },
+        {
+          id: "b5",
+          title: "Пиксельный портрет (8-bit)",
+          desc: "Стилизованная иконка модификации Verity JE для Minecraft.",
+          category: "normal",
+          tag: "Обычная форма",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#171a21"/>' +
+            '<rect x="120" y="80" width="160" height="160" fill="#f7dc6f"/>' +
+            '<rect x="150" y="120" width="24" height="24" fill="#111"/>' +
+            '<rect x="226" y="120" width="24" height="24" fill="#111"/>' +
+            '<rect x="150" y="180" width="100" height="20" fill="#111"/>' +
+            '<rect x="135" y="165" width="15" height="15" fill="#111"/>' +
+            '<rect x="250" y="165" width="15" height="15" fill="#111"/>'
+          )
+        },
+        {
+          id: "b6",
+          title: "Стук в дверь (Эпизод 1)",
+          desc: "Силуэт за окном деревянного дома посреди ночного леса.",
+          category: "scene",
+          tag: "Сцена",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#0b0e14"/>' +
+            '<rect x="110" y="50" width="180" height="220" fill="#2c1e14" stroke="#4a3321" stroke-width="8"/>' +
+            '<rect x="140" y="80" width="120" height="100" fill="#090c10"/>' +
+            '<circle cx="200" cy="135" r="34" fill="#f4d03f"/>' +
+            '<circle cx="188" cy="128" r="4" fill="#000"/>' +
+            '<circle cx="212" cy="128" r="4" fill="#000"/>' +
+            '<path d="M 186 146 Q 200 156 214 146" stroke="#000" stroke-width="3" fill="none"/>'
+          )
+        },
+        {
+          id: "b7",
+          title: "Falsity — Синий двойник",
+          desc: "Альтернативная синяя версия сущности, созданная ютубером xqree.",
+          category: "scene",
+          tag: "Вариант",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#08101c"/>' +
+            '<circle cx="200" cy="160" r="92" fill="#3498db"/>' +
+            '<circle cx="168" cy="140" r="10" fill="#04080f"/>' +
+            '<circle cx="232" cy="140" r="10" fill="#04080f"/>' +
+            '<path d="M 162 195 Q 200 170 238 195" stroke="#04080f" stroke-width="8" fill="none" stroke-linecap="round"/>'
+          )
+        },
+        {
+          id: "b8",
+          title: "Наблюдатель в тумане",
+          desc: "Дальняя дистанция прорисовки: объект не двигается, пока игрок смотрит.",
+          category: "normal",
+          tag: "Обычная форма",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#1c2026"/>' +
+            '<rect y="180" width="400" height="140" fill="#13161b"/>' +
+            '<circle cx="200" cy="155" r="32" fill="#f4d03f" opacity="0.85"/>' +
+            '<circle cx="190" cy="148" r="3.5" fill="#111"/>' +
+            '<circle cx="210" cy="148" r="3.5" fill="#111"/>' +
+            '<path d="M 188 163 Q 200 172 212 163" stroke="#111" stroke-width="3" fill="none"/>'
+          )
+        },
+        {
+          id: "b9",
+          title: "Кровавое затмение (Финал)",
+          desc: "Кульминация третьего эпизода «Something Won't Let You Leave...».",
+          category: "evil",
+          tag: "Истинный облик",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#140305"/>' +
+            '<circle cx="200" cy="145" r="110" fill="#900c18" opacity="0.45"/>' +
+            '<ellipse cx="200" cy="160" rx="65" ry="102" fill="#5e4b06"/>' +
+            '<circle cx="174" cy="130" r="17" fill="#000"/>' +
+            '<circle cx="226" cy="130" r="17" fill="#000"/>' +
+            '<ellipse cx="200" cy="202" rx="28" ry="42" fill="#000"/>'
+          )
+        },
+        {
+          id: "b10",
+          title: "Схема анатомии (Архив #04)",
+          desc: "Исследовательский чертёж перехода между сферической и гуманоидной фазами.",
+          category: "scene",
+          tag: "Архив",
+          img: makeSvg(
+            '<rect width="400" height="320" fill="#0c1318"/>' +
+            '<circle cx="120" cy="160" r="55" fill="none" stroke="#f4d03f" stroke-width="3" stroke-dasharray="6 4"/>' +
+            '<ellipse cx="285" cy="160" rx="48" ry="82" fill="none" stroke="#ff2a2a" stroke-width="3"/>' +
+            '<line x1="185" y1="160" x2="225" y2="160" stroke="#fff" stroke-width="2"/>' +
+            '<polygon points="225,155 235,160 225,165" fill="#fff"/>'
+          )
+        }
+      ];
+
+      const TRACKS = [
+        {
+          title: "It's me, It's Verity (Official Song)",
+          author: "Horror Skunx",
+          searchQuery: "Horror Skunx It's me It's Verity",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=Horror+Skunx+Its+me+Its+Verity"
+        },
+        {
+          title: "your verity (Minecraft Horror Song)",
+          author: "CG5 × Horror Skunx",
+          searchQuery: "CG5 Horror Skunx your verity",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=CG5+Horror+Skunx+your+verity"
+        },
+        {
+          title: "Intelligent Insanity (Verity Song)",
+          author: "TryHardNinja",
+          searchQuery: "TryHardNinja Verity song",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=TryHardNinja+Verity+song"
+        },
+        {
+          title: "VERITY [FULL MINECRAFT MOVIE]",
+          author: "ThatMob (Все 3 эпизода)",
+          searchQuery: "ThatMob VERITY FULL MINECRAFT MOVIE",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=ThatMob+VERITY+FULL+MINECRAFT+MOVIE"
+        },
+        {
+          title: "Something is Knocking at Your Door... (Ep. 1)",
+          author: "ThatMob",
+          searchQuery: "ThatMob Something is Knocking at Your Door Verity",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=ThatMob+Something+is+Knocking+at+Your+Door"
+        },
+        {
+          title: "Falsity — Blue Verity Theme & Mod",
+          author: "xqree",
+          searchQuery: "xqree Falsity Minecraft Verity",
+          embedUrl: "https://www.youtube-nocookie.com/embed?listType=search&list=xqree+Falsity+Minecraft"
+        }
+      ];
+
+      const STORAGE_KEY = "verity_custom_gallery_v4";
+      let customItems = [];
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) customItems = JSON.parse(saved);
+      } catch (e) {
+        customItems = [];
+      }
+
+      let isEvil = false;
+      let currentFilter = "all";
+
+      // Элементы интерфейса
+      const modeToggleBtn = document.getElementById("modeToggleBtn");
+      const dossierBadge = document.getElementById("dossierBadge");
+      const dossierTitle = document.getElementById("dossierTitle");
+      const dossierText = document.getElementById("dossierText");
+      const statThreat = document.getElementById("statThreat");
+      const statSize = document.getElementById("statSize");
+
+      const uploadInput = document.getElementById("uploadInput");
+      const filterBar = document.getElementById("filterBar");
+      const galleryGrid = document.getElementById("galleryGrid");
+
+      const playlistContainer = document.getElementById("playlistContainer");
+      const ytPlayer = document.getElementById("ytPlayer");
+      const ytDirectLink = document.getElementById("ytDirectLink");
+      const nowPlayingText = document.getElementById("nowPlayingText");
+      const customYtInput = document.getElementById("customYtInput");
+      const loadCustomYtBtn = document.getElementById("loadCustomYtBtn");
+
+      const imageModal = document.getElementById("imageModal");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const modalImage = document.getElementById("modalImage");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalDesc = document.getElementById("modalDesc");
+
+      // 1. Переключение формы (Обычная / Истинная)
+      modeToggleBtn.addEventListener("click", function () {
+        isEvil = !isEvil;
+        document.body.classList.toggle("evil", isEvil);
+
+        if (isEvil) {
+          modeToggleBtn.textContent = "Форма: ИСТИННАЯ";
+          dossierBadge.textContent = "ВНИМАНИЕ: НАРУШЕНИЕ УСЛОВИЙ СОДЕРЖАНИЯ";
+          dossierTitle.textContent = "Объект: VERITY™ (ИСТИННЫЙ ОБЛИК)";
+          dossierText.textContent =
+            "Маскировка сброшена. Высокий худощавый гуманоид с тусклой жёлто-коричневой кожей, огромной пастью и чёрными сферами вместо глаз. Не позволяйте ему оставаться внутри дома.";
+          statThreat.textContent = "КРИТИЧЕСКИЙ";
+          statSize.textContent = "~2.4 м (Гуманоид)";
+        } else {
+          modeToggleBtn.textContent = "Форма: Обычная";
+          dossierBadge.textContent = "СТАТУС: НАБЛЮДЕНИЕ • БЕЗОПАСНАЯ ОБОЛОЧКА";
+          dossierTitle.textContent = "Объект: VERITY™ (Стадия I)";
+          dossierText.textContent =
+            "Парящая лимонно-жёлтая сфера диаметром около 50 см с простым чёрным смайликом. Появляется в мире Minecraft как «подарочный мод» от неизвестного отправителя и имитирует дружелюбного помощника.";
+          statThreat.textContent = "Низкий (Маскировка)";
+          statSize.textContent = "~0.5 м (Сфера)";
+        }
+      });
+
+      // 2. Рендер плейлиста YouTube
+      function selectTrack(index) {
+        const track = TRACKS[index];
+        if (!track) return;
+
+        ytPlayer.src = track.embedUrl;
+        nowPlayingText.textContent = "Сейчас играет: " + track.title + " — " + track.author;
+        ytDirectLink.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(track.searchQuery);
+
+        const allTrackBtns = playlistContainer.querySelectorAll(".track-item");
+        allTrackBtns.forEach(function (btn, idx) {
+          btn.classList.toggle("active", idx === index);
+        });
+      }
+
+      TRACKS.forEach(function (track, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "track-item" + (idx === 0 ? " active" : "");
+        btn.innerHTML =
+          '<div class="track-info">' +
+          "<strong>▶ " + track.title + "</strong>" +
+          "<span>" + track.author + "</span>" +
+          "</div>";
+        btn.addEventListener("click", function () {
+          selectTrack(idx);
+        });
+        playlistContainer.appendChild(btn);
+      });
+
+      selectTrack(0);
+
+      // 3. Запуск произвольной ссылки YouTube
+      function extractYoutubeId(url) {
+        const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+        const match = url.match(regExp);
+        return match ? match[1] : null;
+      }
+
+      loadCustomYtBtn.addEventListener("click", function () {
+        const raw = customYtInput.value.trim();
+        if (!raw) return;
+
+        const videoId = extractYoutubeId(raw);
+        if (videoId) {
+          ytPlayer.src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1";
+          nowPlayingText.textContent = "Запущено пользовательское видео (ID: " + videoId + ")";
+          ytDirectLink.href = "https://www.youtube.com/watch?v=" + videoId;
+        } else {
+          ytPlayer.src = "https://www.youtube-nocookie.com/embed?listType=search&list=" + encodeURIComponent(raw);
+          nowPlayingText.textContent = "Поиск в плеере: " + raw;
+          ytDirectLink.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(raw);
+        }
+
+        playlistContainer.querySelectorAll(".track-item").forEach(function (el) {
+          el.classList.remove("active");
+        });
+      });
+
+      // 4. Фильтрация и отрисовка галереи
+      function updateFilterCounts() {
+        const total = BUILTIN_ITEMS.length + customItems.length;
+        const allBtn = filterBar.querySelector('[data-filter="all"]');
+        const customBtn = filterBar.querySelector('[data-filter="custom"]');
+        if (allBtn) allBtn.textContent = "Все кадры (" + total + ")";
+        if (customBtn) customBtn.textContent = "Мои загрузки (" + customItems.length + ")";
+      }
+
+      function renderGallery() {
+        updateFilterCounts();
+        galleryGrid.innerHTML = "";
+
+        const allItems = customItems.concat(BUILTIN_ITEMS);
+        const filtered = allItems.filter(function (item) {
+          if (currentFilter === "all") return true;
+          return item.category === currentFilter;
+        });
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.gridColumn = "1 / -1";
+          empty.style.padding = "30px";
+          empty.style.textAlign = "center";
+          empty.style.color = "var(--muted)";
+          empty.style.background = "var(--bg-card)";
+          empty.style.borderRadius = "12px";
+          empty.style.border = "1px dashed var(--border)";
+          empty.textContent = "В этой категории пока нет картинок. Нажми «+ Загрузить картинки» сверху!";
+          galleryGrid.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (item) {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const thumb = document.createElement("div");
+          thumb.className = "card-thumb";
+          thumb.innerHTML =
+            '<span class="card-tag">' + item.tag + "</span>" +
+            '<img src="' + item.img + '" alt="' + item.title + '" />';
+          thumb.addEventListener("click", function () {
+            openModal(item);
+          });
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const textWrap = document.createElement("div");
+          const titleEl = document.createElement("div");
+          titleEl.className = "card-title";
+          titleEl.textContent = item.title;
+
+          const descEl = document.createElement("div");
+          descEl.className = "card-desc";
+          descEl.textContent = item.desc;
+
+          textWrap.appendChild(titleEl);
+          textWrap.appendChild(descEl);
+
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const viewBtn = document.createElement("button");
+          viewBtn.type = "button";
+          viewBtn.textContent = "Открыть";
+          viewBtn.addEventListener("click", function () {
+            openModal(item);
+          });
+          actions.appendChild(viewBtn);
+
+          if (item.category === "custom") {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "delete-btn";
+            delBtn.textContent = "Удалить";
+            delBtn.addEventListener("click", function () {
+              customItems = customItems.filter(function (c) {
+                return c.id !== item.id;
+              });
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+              } catch (e) {}
+              renderGallery();
+            });
+            actions.appendChild(delBtn);
+          }
+
+          body.appendChild(textWrap);
+          body.appendChild(actions);
+
+          card.appendChild(thumb);
+          card.appendChild(body);
+          galleryGrid.appendChild(card);
+        });
+      }
+
+      // Клик по вкладкам фильтров
+      filterBar.addEventListener("click", function (e) {
+        const btn = e.target.closest(".filter-btn");
+        if (!btn) return;
+
+        currentFilter = btn.getAttribute("data-filter");
+        filterBar.querySelectorAll(".filter-btn").forEach(function (b) {
+          b.classList.remove("active");
+        });
+        btn.classList.add("active");
+        renderGallery();
+      });
+
+      // 5. Загрузка пользовательских картинок
+      uploadInput.addEventListener("change", function (e) {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        files.forEach(function (file) {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            customItems.unshift({
+              id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+              title: file.name.replace(/\.[^/.]+$/, ""),
+              desc: "Пользовательское изображение",
+              category: "custom",
+              tag: "Мои загрузки",
+              img: ev.target.result
+            });
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems));
+            } catch (err) {}
+            renderGallery();
+          };
+          reader.readAsDataURL(file);
+        });
+
+        uploadInput.value = "";
+      });
+
+      // 6. Модальное окно
+      function openModal(item) {
+        modalImage.src = item.img;
+        modalTitle.textContent = item.title;
+        modalDesc.textContent = item.desc;
+        imageModal.classList.add("open");
+      }
+
+      function closeModal() {
+        imageModal.classList.remove("open");
+      }
+
+      closeModalBtn.addEventListener("click", closeModal);
+      imageModal.addEventListener("click", function (e) {
+        if (e.target === imageModal) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeModal();
+      });
+
+      // Стартовая отрисовка
+      renderGallery();
+    })();
+  </script>
+</body>
+</html>
